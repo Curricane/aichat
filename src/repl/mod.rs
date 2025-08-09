@@ -2,7 +2,7 @@ mod completer;
 mod highlighter;
 mod prompt;
 
-use self::completer::ReplCompleter;
+use self::completer::{ChainCompleter, ProjectFileCompleter, ReplCompleter};
 use self::highlighter::ReplHighlighter;
 use self::prompt::ReplPrompt;
 
@@ -22,8 +22,8 @@ use fancy_regex::Regex;
 use reedline::CursorConfig;
 use reedline::{
     default_emacs_keybindings, default_vi_insert_keybindings, default_vi_normal_keybindings,
-    ColumnarMenu, EditCommand, EditMode, Emacs, KeyCode, KeyModifiers, Keybindings, Reedline,
-    ReedlineEvent, ReedlineMenu, ValidationResult, Validator, Vi,
+    ColumnarMenu, EditCommand, EditMode, Emacs, KeyCode, KeyModifiers, Keybindings,
+    Reedline, ReedlineEvent, ReedlineMenu, ValidationResult, Validator, Vi,
 };
 use reedline::{MenuBuilder, Signal};
 use std::sync::LazyLock;
@@ -261,7 +261,11 @@ Type ".help" for additional help.
     }
 
     fn create_editor(config: &GlobalConfig) -> Result<Reedline> {
-        let completer = ReplCompleter::new(config);
+        let completer = ChainCompleter::new(vec![
+            Box::new(ReplCompleter::new(config)),
+            Box::new(ProjectFileCompleter::new(&env::current_dir()?)),
+        ]);
+
         let highlighter = ReplHighlighter::new(config);
         let menu = Self::create_menu();
         let edit_mode = Self::create_edit_mode(config);

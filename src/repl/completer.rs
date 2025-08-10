@@ -56,10 +56,22 @@ impl ProjectFileCompleter {
         let mut paths = Vec::new();
         let walker = WalkBuilder::new(root).build();
         for result in walker.filter_map(|e| e.ok()) {
-            if result.file_type().map_or(false, |ft| ft.is_file()) {
-                // We want relative paths for cleaner display
+            let ft = match result.file_type() {
+                Some(ft) => ft,
+                None => continue,
+            };
+
+            if ft.is_dir() || ft.is_file() {
                 if let Ok(path) = result.path().strip_prefix(root) {
-                    paths.push(path.to_string_lossy().to_string());
+                    // Skip the root directory itself, which has an empty path
+                    if path.as_os_str().is_empty() {
+                        continue;
+                    }
+                    let mut path_str = path.to_string_lossy().to_string();
+                    if ft.is_dir() {
+                        path_str.push('/');
+                    }
+                    paths.push(path_str);
                 }
             }
         }

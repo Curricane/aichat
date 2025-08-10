@@ -29,6 +29,17 @@ use reedline::{MenuBuilder, Signal};
 use std::sync::LazyLock;
 use std::{env, process};
 
+static AT_PATH_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"@(\S+)").unwrap());
+
+fn extract_at_paths(line: &str) -> Vec<&str> {
+    AT_PATH_RE
+        .captures_iter(line)
+        .filter_map(|cap| cap.ok().and_then(|c| c.get(1)))
+        .map(|m| m.as_str())
+        .collect()
+}
+
+
 const MENU_NAME: &str = "completion_menu";
 
 static REPL_COMMANDS: LazyLock<[ReplCommand; 36]> = LazyLock::new(|| {
@@ -708,7 +719,19 @@ pub async fn run_repl_command(
             _ => unknown_command()?,
         },
         None => {
-            let input = Input::from_str(config, line, None);
+            let paths = extract_at_paths(line);
+            let input = if !paths.is_empty() {
+                Input::from_files_with_spinner(
+                    config,
+                    line,
+                    paths.into_iter().map(|v| v.to_string()).collect(),
+                    None,
+                    abort_signal.clone(),
+                )
+                .await?
+            } else {
+                Input::from_str(config, line, None)
+            };
             ask(config, abort_signal.clone(), input, true).await?;
         }
     }

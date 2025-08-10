@@ -54,7 +54,7 @@ impl ProjectFileCompleter {
     /// Scans the directory and builds a list of file paths.
     fn build_paths(root: &Path) -> Vec<String> {
         let mut paths = Vec::new();
-        let walker = WalkBuilder::new(root).hidden(false).build();
+        let walker = WalkBuilder::new(root).build();
         for result in walker.filter_map(|e| e.ok()) {
             if result.file_type().map_or(false, |ft| ft.is_file()) {
                 // We want relative paths for cleaner display
